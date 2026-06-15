@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💌 Nuestras Cartas — Cristhian & Karol</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ================================================
+  PÉTALOS
+================================================ -->
+<div id="petals"></div>
+
+<!-- ================================================
+  MODAL: CONFIGURAR SUPABASE
+================================================ -->
+<div id="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-title">⚙️ Configurar Supabase</div>
+    <p class="modal-desc">Conecta tu base de datos para que las cartas se guarden en la nube.</p>
+    <div class="steps-box">
+      <b>Paso 1.</b> Entra a <a href="https://supabase.com" target="_blank">supabase.com</a> y crea un proyecto gratuito.<br>
+      <b>Paso 2.</b> Ve a <b>Settings → API</b> y copia tu <b>Project URL</b> y <b>anon public key</b>.<br>
+      <b>Paso 3.</b> En <b>SQL Editor</b>, pega y ejecuta el script (botón "Copiar SQL").<br>
+      <b>Paso 4.</b> En <b>Storage → New Bucket</b>, crea un bucket llamado <code>attachments</code> y márcalo como <b>Public</b>.
+    </div>
+    <div class="field">
+      <label>Project URL</label>
+      <input type="text" id="cfg-url" placeholder="https://xxxxxxxxxx.supabase.co" />
+    </div>
+    <div class="field">
+      <label>Anon Key</label>
+      <input type="text" id="cfg-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." />
+    </div>
+    <div style="display:flex;gap:.7rem;margin-top:1rem;">
+      <button class="btn btn-gold" style="flex:1;" onclick="copySQL()">📋 Copiar SQL</button>
+      <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveConfig()">Guardar →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================
+  SCREEN: LOGIN
+================================================ -->
+<div id="screen-login" class="screen active">
+  <div class="login-wrap">
+    <span class="login-icon">💌</span>
+    <div class="login-title">Nuestras Cartas</div>
+    <div class="login-sub">Un espacio solo para nosotros dos ✨</div>
+
+    <div class="user-grid">
+      <div class="user-card" id="card-c" onclick="selectUser('cristhian')">
+        <div class="user-avatar av-c">C</div>
+        <div class="user-name">Cristhian</div>
+        <div class="user-role">💜 </div>
+      </div>
+      <div class="user-card" id="card-k" onclick="selectUser('karol')">
+        <div class="user-avatar av-k">K</div>
+        <div class="user-name">Karol</div>
+        <div class="user-role">🌸 </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Contraseña</label>
+      <input type="password" id="inp-pass" placeholder="Tu contraseña secreta..." onkeydown="if(event.key==='Enter')doLogin()" />
+    </div>
+
+    <button class="btn btn-primary btn-full" onclick="doLogin()">Entrar &nbsp;💌</button>
+
+    <div class="login-footer" style="margin-top:1.2rem;">
+      <a onclick="openModal()">⚙ Configurar Supabase</a>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================
+  SCREEN: INBOX / BANDEJA
+================================================ -->
+<div id="screen-inbox" class="screen">
+  <div class="app-header">
+    <div class="brand">💌 Nuestras <em>Cartas</em></div>
+    <div class="hdr-right">
+      <div class="hdr-avatar" id="hdr-av"></div>
+      <span class="hdr-name" id="hdr-name"></span>
+      <button class="icon-btn" title="Escribir carta" onclick="goCompose()">✍</button>
+      <button class="icon-btn" title="Recargar" onclick="loadLetters()">↻</button>
+      <button class="icon-btn" title="Cerrar sesión" onclick="doLogout()">🚪</button>
+    </div>
+  </div>
+  <div class="tab-nav">
+    <button class="tab-btn active" id="tab-in"  onclick="setTab('in')">📬 Recibidas <span class="badge-count" id="badge-unread" style="display:none">0</span></button>
+    <button class="tab-btn"        id="tab-out" onclick="setTab('out')">📮 Enviadas</button>
+  </div>
+  <div class="inbox-body">
+    <div class="inbox-hdr">
+      <div class="inbox-hdr-title" id="inbox-title">Cartas recibidas</div>
+      <button class="btn btn-primary" onclick="goCompose()">✍ &nbsp;Escribir carta</button>
+    </div>
+    <div id="letters-list"></div>
+  </div>
+</div>
+
+<!-- ================================================
+  SCREEN: VER CARTA
+================================================ -->
+<div id="screen-letter" class="screen">
+  <div class="app-header">
+    <div class="brand">💌 Nuestras <em>Cartas</em></div>
+    <div class="hdr-right">
+      <button class="icon-btn" onclick="goInbox()">← Volver</button>
+    </div>
+  </div>
+  <div class="letter-body">
+    <div class="letter-paper">
+      <div class="lp-from-row">
+        <div class="hdr-avatar" id="lp-av" style="width:44px;height:44px;font-size:1rem;"></div>
+        <div class="lp-from-info">
+          <div class="lp-from-name" id="lp-name"></div>
+          <div class="lp-from-date" id="lp-date"></div>
+        </div>
+      </div>
+      <div class="lp-subject" id="lp-subject"></div>
+      <div class="lp-body"    id="lp-body"></div>
+      <div class="lp-attachments" id="lp-attachments" style="display:none;">
+        <div class="lp-attach-title">Adjuntos</div>
+        <div class="attach-grid" id="lp-attach-grid"></div>
+      </div>
+      <div class="lp-actions">
+        <button class="btn btn-primary" onclick="doReply()">↩ &nbsp;Responder</button>
+        <button class="btn btn-outline"  onclick="goInbox()">← &nbsp;Bandeja</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================
+  SCREEN: COMPOSE
+================================================ -->
+<div id="screen-compose" class="screen">
+  <div class="app-header">
+    <div class="brand">💌 Nuestras <em>Cartas</em></div>
+    <div class="hdr-right">
+      <button class="icon-btn" onclick="goInbox()">← Volver</button>
+    </div>
+  </div>
+  <div class="compose-body">
+    <div class="compose-card">
+      <div class="compose-title">✍ Escribir carta</div>
+
+      <div class="field">
+        <label>Para</label>
+        <input type="text" id="cmp-to" readonly style="cursor:default;opacity:.75;" />
+      </div>
+      <div class="field">
+        <label>Asunto</label>
+        <input type="text" id="cmp-subject" placeholder="El título de tu carta..." maxlength="120" />
+      </div>
+      <div class="field">
+        <label>Tu carta</label>
+        <textarea id="cmp-body" placeholder="Escribe con todo tu corazón... cada palabra llegará a quien amas 💌"></textarea>
+      </div>
+      <div class="field">
+        <label>Imágenes y videos</label>
+        <div class="drop-zone" id="drop-zone">
+          <input type="file" id="file-input" multiple accept="image/*,video/*" onchange="handleFiles(this.files)" />
+          <div class="drop-icon">📎</div>
+          <div class="drop-text">Haz clic o arrastra archivos aquí</div>
+          <div class="drop-hint">Imágenes (JPG, PNG, GIF, WebP) y Videos (MP4, MOV) — máx 50 MB cada uno</div>
+        </div>
+        <div class="thumbs-row" id="thumbs-row"></div>
+      </div>
+
+      <div class="compose-actions">
+        <button class="btn btn-outline" onclick="goInbox()">Cancelar</button>
+        <button class="btn btn-primary" id="btn-send" onclick="sendLetter()">Enviar carta &nbsp;💌</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================
+  TOAST
+================================================ -->
+<div id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
